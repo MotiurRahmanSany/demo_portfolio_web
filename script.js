@@ -8,6 +8,47 @@ const skillProgressBars = document.querySelectorAll('.skill-progress');
 const projectItems = document.querySelectorAll('.project-item');
 const filterBtns = document.querySelectorAll('.filter-btn');
 const contactForm = document.getElementById('contactForm');
+const themeToggle = document.getElementById('theme-toggle');
+
+// Theme Management
+function initTheme() {
+    // Check for saved theme preference or default to 'light'
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    
+    if (savedTheme === 'dark') {
+        document.body.classList.add('dark-mode');
+        themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+    } else {
+        document.body.classList.remove('dark-mode');
+        themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+    }
+}
+
+// Theme toggle functionality
+themeToggle.addEventListener('click', () => {
+    const isDarkMode = document.body.classList.contains('dark-mode');
+    
+    if (isDarkMode) {
+        // Switch to light mode
+        document.body.classList.remove('dark-mode');
+        themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+        localStorage.setItem('theme', 'light');
+    } else {
+        // Switch to dark mode
+        document.body.classList.add('dark-mode');
+        themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+        localStorage.setItem('theme', 'dark');
+    }
+    
+    // Add a small animation effect
+    themeToggle.style.transform = 'scale(0.8)';
+    setTimeout(() => {
+        themeToggle.style.transform = 'scale(1)';
+    }, 150);
+});
+
+// Initialize theme on page load
+document.addEventListener('DOMContentLoaded', initTheme);
 
 // Navbar scroll effect
 window.addEventListener('scroll', () => {
@@ -38,7 +79,7 @@ window.addEventListener('scroll', () => {
     sections.forEach(section => {
         const sectionTop = section.offsetTop;
         const sectionHeight = section.clientHeight;
-        if (window.pageYOffset >= sectionTop - 200) {
+        if (window.pageYOffset >= sectionTop - 150) {
             current = section.getAttribute('id');
         }
     });
@@ -59,7 +100,7 @@ navLinks.forEach(link => {
         const targetSection = document.querySelector(targetId);
         
         if (targetSection) {
-            const offsetTop = targetSection.offsetTop - 70; // Account for navbar height
+            const offsetTop = targetSection.offsetTop - 100; // Account for navbar height and extra spacing
             window.scrollTo({
                 top: offsetTop,
                 behavior: 'smooth'
@@ -79,11 +120,6 @@ const observer = new IntersectionObserver((entries) => {
         if (entry.isIntersecting) {
             entry.target.classList.add('animate');
             
-            // Animate skill bars when skills section is visible
-            if (entry.target.id === 'skills') {
-                animateSkillBars();
-            }
-            
             // Counter animation for stats
             if (entry.target.classList.contains('about-stats')) {
                 animateCounters();
@@ -92,6 +128,15 @@ const observer = new IntersectionObserver((entries) => {
     });
 }, observerOptions);
 
+// Separate observer for skills section
+const skillsObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            animateSkillBars();
+        }
+    });
+}, { threshold: 0.3 });
+
 // Add fade-in-up class to elements and observe them
 const animatedElements = document.querySelectorAll('.about-content, .timeline-item, .skill-category, .project-item, .contact-content, .about-stats');
 animatedElements.forEach(el => {
@@ -99,29 +144,42 @@ animatedElements.forEach(el => {
     observer.observe(el);
 });
 
+// Observe the skills section specifically for skills animation
+const skillsSection = document.querySelector('#skills');
+if (skillsSection) {
+    skillsObserver.observe(skillsSection);
+}
+
 // Animate skill progress bars
 function animateSkillBars() {
-    skillProgressBars.forEach(bar => {
+    const skillBars = document.querySelectorAll('.skill-progress');
+    skillBars.forEach((bar, index) => {
         const width = bar.getAttribute('data-width');
-        setTimeout(() => {
-            bar.style.width = width;
-            
-            // Add percentage text
-            if (!bar.parentElement.querySelector('.skill-percentage')) {
-                const percentage = document.createElement('span');
-                percentage.classList.add('skill-percentage');
-                percentage.textContent = width;
-                percentage.style.cssText = `
-                    position: absolute;
-                    right: 0;
-                    top: -25px;
-                    font-size: 0.8rem;
-                    color: #667eea;
-                    font-weight: 600;
-                `;
-                bar.parentElement.parentElement.querySelector('.skill-name').appendChild(percentage);
-            }
-        }, 300);
+        if (width && !bar.classList.contains('animated')) {
+            bar.classList.add('animated'); // Prevent multiple animations
+            setTimeout(() => {
+                bar.style.width = width;
+                
+                // Add percentage text
+                const skillContainer = bar.closest('.skill-item');
+                const skillName = skillContainer.querySelector('.skill-name');
+                if (skillName && !skillName.querySelector('.skill-percentage')) {
+                    const percentage = document.createElement('span');
+                    percentage.classList.add('skill-percentage');
+                    percentage.textContent = width;
+                    percentage.style.cssText = `
+                        position: absolute;
+                        right: 0;
+                        top: -25px;
+                        font-size: 0.8rem;
+                        color: var(--primary-color);
+                        font-weight: 600;
+                    `;
+                    skillName.style.position = 'relative';
+                    skillName.appendChild(percentage);
+                }
+            }, index * 200); // Staggered animation
+        }
     });
 }
 
@@ -156,9 +214,9 @@ filterBtns.forEach(btn => {
         const filterValue = btn.getAttribute('data-filter');
         
         projectItems.forEach(item => {
-            const category = item.getAttribute('data-category');
+            const categories = item.getAttribute('data-category').split(' ');
             
-            if (filterValue === 'all' || category === filterValue) {
+            if (filterValue === 'all' || categories.includes(filterValue)) {
                 item.style.display = 'block';
                 setTimeout(() => {
                     item.style.opacity = '1';
@@ -452,51 +510,6 @@ function lazyLoadImages() {
 // Initialize lazy loading
 lazyLoadImages();
 
-// Dark mode toggle (bonus feature)
-function initDarkMode() {
-    const darkModeToggle = document.createElement('button');
-    darkModeToggle.innerHTML = '<i class="fas fa-moon"></i>';
-    darkModeToggle.className = 'dark-mode-toggle';
-    darkModeToggle.style.cssText = `
-        position: fixed;
-        top: 50%;
-        right: 20px;
-        transform: translateY(-50%);
-        width: 50px;
-        height: 50px;
-        border: none;
-        border-radius: 50%;
-        background: linear-gradient(135deg, #667eea, #764ba2);
-        color: white;
-        cursor: pointer;
-        z-index: 1000;
-        transition: all 0.3s ease;
-        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-    `;
-    
-    document.body.appendChild(darkModeToggle);
-    
-    darkModeToggle.addEventListener('click', () => {
-        document.body.classList.toggle('dark-mode');
-        const icon = darkModeToggle.querySelector('i');
-        
-        if (document.body.classList.contains('dark-mode')) {
-            icon.className = 'fas fa-sun';
-            localStorage.setItem('darkMode', 'enabled');
-        } else {
-            icon.className = 'fas fa-moon';
-            localStorage.setItem('darkMode', 'disabled');
-        }
-    });
-    
-    // Check for saved dark mode preference
-    if (localStorage.getItem('darkMode') === 'enabled') {
-        document.body.classList.add('dark-mode');
-        darkModeToggle.querySelector('i').className = 'fas fa-sun';
-    }
-}
-
-// Initialize dark mode toggle
-// initDarkMode();
+// Theme system is now integrated into the navigation bar
 
 console.log('Portfolio website loaded successfully! 🚀');
